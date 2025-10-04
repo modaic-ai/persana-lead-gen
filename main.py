@@ -6,7 +6,7 @@ from textual.binding import Binding
 from textual.widgets.selection_list import Selection  # needed to build options
 from dataclasses import dataclass
 from textual.events import Key
-
+from agent.agent3 import PersanaSearcher
 
 @dataclass
 class UIState:
@@ -34,20 +34,22 @@ state = UIState(
 
 class StartScreen(Screen):
     BINDINGS = [("ctrl+s", "start", "Start")]
-    # CSS_PATH = "dom.tcss"
 
     def compose(self) -> ComposeResult:
         yield Header()
-        yield TextArea(placeholder="Enter your company description", id="company")
-        yield TextArea(placeholder="Enter your target customer", id="customer")
+        yield TextArea(
+            placeholder="Enter your company description", id="company_description"
+        )
+        yield TextArea(placeholder="Enter your target customer", id="target_customer")
         yield Button("Start", classes="buttons", id="start", action="start")
         yield Footer()
 
     def action_start(self) -> None:
-        company = self.query_one("#company", TextArea).text
-        customer = self.query_one("#customer", TextArea).text
-        state.company_description = company
-        state.target_customer = customer
+        state.company_description = self.query_one(
+            "#company_description", TextArea
+        ).text
+        state.target_customer = self.query_one("#target_customer", TextArea).text
+        state.profiles = 
         self.app.push_screen("select")
 
 
@@ -87,9 +89,7 @@ class SelectScreen(Screen):
         pass
 
     def action_submit(self) -> None:
-        # self.app.push_screen("start")
         self.app.exit()
-        # self.app.action_quit()
 
     def action_view_profile(self) -> None:
         self.app.push_screen("profile")
