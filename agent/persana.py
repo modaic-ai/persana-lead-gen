@@ -1,5 +1,5 @@
 import requests
-from typing import Optional, Literal
+from typing import Optional, Literal, List
 import os
 from dotenv import load_dotenv
 
@@ -88,3 +88,26 @@ if __name__ == "__main__":
         exclude_industries=["Finance"],
     )
     print(result)
+
+
+def truncate_profiles(profiles: List[dict]) -> List[dict]:
+    new_profiles = []
+    experience_data_keep_keys = [
+        "title",
+        "company_name",
+        "company_company_headline",
+        "company_hero_image",
+        "company_description",
+        "company_type",
+    ]
+    profile_keep_keys = ["name", "headline", "company", "title"]
+    for profile in profiles:
+        new_experience_data = {
+            k: v
+            for k, v in profile["experience_data"].items()
+            if k in experience_data_keep_keys
+        }
+        new_profile = {k: v for k, v in profile.items() if k in profile_keep_keys}
+        new_profile["experience_data"] = new_experience_data
+        new_profiles.append(new_profile)
+    return new_profiles
