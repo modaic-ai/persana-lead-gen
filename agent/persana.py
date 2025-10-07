@@ -71,6 +71,8 @@ class PersanaClient:
             json=params,
         )
         json_data = response.json()
+        if "data" not in json_data:
+            raise ValueError("Failed to fetch profiles", json_data)
         return json_data["data"]["profiles"]
 
 

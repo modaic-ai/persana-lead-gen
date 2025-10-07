@@ -107,13 +107,20 @@ class PersanaSearcher(PrecompiledAgent):
     # Constructor, all PrecompiledAgent subclasses must have a constructor that takes in a config.
     # You can optionally take in other variables specific to the environment
     # It is recommended to track any performance-altering variables (model, temperature, etc.) in the config, not the constructor
-    def __init__(self, config: PersanaConfig, api_key: Optional[str] = None):
-        super().__init__(config)
+    def __init__(
+        self,
+        config: PersanaConfig,
+        api_key: Optional[str] = None,
+        train: bool = False,
+        **kwargs,
+    ):
+        super().__init__(config, **kwargs)
         self.client = PersanaClient(api_key=api_key)
         self.search_creator = dspy.Predict(ICPTOSearchSignature)
         self.search_creator.set_lm(dspy.LM(config.model))
         self.feedback_creator = dspy.Predict(FeedbackSignature)
         self.feedback_creator.set_lm(dspy.LM(config.model))
+        self.train = train
 
     # all Modules must define a forward, contains the logic for the module. Called when you run PrecompiledAgent.__call__
     def forward(
@@ -150,6 +157,12 @@ class PersanaSearcher(PrecompiledAgent):
             )
             tool_call = response.tool_calls.tool_calls[0]
             self.search_parameters = tool_call.args
+            if self.train:
+                return dspy.Prediction(
+                    search_parameters=self.search_parameters,
+                    profiles=None,
+                    feedback=feedback_response,
+                )
             try:
                 profiles = search_tool(**tool_call.args)
                 self.response = response
@@ -161,7 +174,11 @@ class PersanaSearcher(PrecompiledAgent):
                         )
                     )
                     continue
-                return dspy.Prediction(profiles=profiles, feedback=feedback_response)
+                return dspy.Prediction(
+                    search_parameters=self.search_parameters,
+                    profiles=profiles,
+                    feedback=feedback_response,
+                )
             except TypeError as e:
                 feedback = str(e)
                 self.feedback_history.append(

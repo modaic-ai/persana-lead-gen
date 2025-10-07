@@ -8,15 +8,12 @@ from textual.widgets import (
     TextArea,
     Markdown,
     MarkdownViewer,
-    RichLog,
 )
 from textual.containers import VerticalScroll, Horizontal, Vertical
 from textual.binding import Binding
 from textual.widgets.selection_list import Selection
-from agent.agent import PersanaSearcher, PersanaConfig
 from typing import Optional
 from typing_extensions import TypedDict
-from contextlib import contextmanager
 import os
 from dotenv import load_dotenv
 import json
@@ -27,13 +24,14 @@ from dspy.streaming import (
     StreamListener,
     StreamResponse,
 )
-from contextlib import aclosing, suppress
 from litellm.types.utils import ModelResponseStream
-import re
+from modaic import AutoAgent
 
 load_dotenv()
 
-searcher = PersanaSearcher(config=PersanaConfig(), api_key=os.getenv("PERSANA_KEY"))
+searcher = AutoAgent.from_precompiled(
+    "swagginty/persana-lead-gen", api_key=os.getenv("PERSANA_KEY")
+)
 
 
 class StartScreen(Screen):
@@ -45,12 +43,10 @@ class StartScreen(Screen):
     def compose(self) -> ComposeResult:
         yield Header()
         yield TextArea(
-            text="A mobile app devshop",
             placeholder="Enter your company description",
             id="company_description",
         )
         yield TextArea(
-            text="A business that needs mobile apps",
             placeholder="Enter your target customer",
             id="target_customer",
         )
@@ -69,11 +65,12 @@ class StartScreen(Screen):
 
 class Status(StatusMessageProvider):
     def tool_start_status_message(self, instance, inputs):
-        return (
-            "\n\nRunning search...\n\n"
-            + self.dict_to_markdown_table(inputs["kwargs"])
-            + "\n\n Done \n\n"
+        return "\n\nRunning search...\n\n" + self.dict_to_markdown_table(
+            inputs["kwargs"]
         )
+
+    def tool_end_status_message(self, instance, outputs):
+        "\n\n Done \n\n"
 
     def dict_to_markdown_table(self, d: dict) -> str:
         """Convert a dict into a Markdown table with 'Name' and 'Value' columns."""
@@ -122,29 +119,27 @@ class SelectScreen(Screen):
                 TextArea(placeholder="Feedback for next search", id="feedback"),
                 id="left_container",
             ),
-            MarkdownViewer(),
+            MarkdownViewer(show_table_of_contents=False),
             id="main_container",
         )
         yield Horizontal(
-            Button("Refine", id="refine", action="refine"),
-            Button("Submit", id="submit", action="submit"),
+            Button("Refine", id="refine", action="screen.refine"),
+            Button("Submit", id="submit", action="screen.submit"),
             classes="buttons",
         )
         yield Footer(id="footer")
 
     def on_mount(self) -> None:
-        self.log("YAYY I'M MOUNTED")
         self.query_one("#profiles", SelectionList)._bindings.bind(
             "right", "screen.view_profile", description="View Profile", priority=True
         )
         self.query_one("#footer", Footer).refresh_bindings()
 
-    def on_show(self) -> None:
+    def on_screen_resume(self, event) -> None:
         if self.app.profiles is None:
             self.run_worker(self.run_search(with_feedback=False), exclusive=True)
 
     def action_refine(self) -> None:
-        self.log("Refining")
         selected_profiles = self.query_one("#profiles", SelectionList).selected
         self.app.all_selected_profiles.extend(self.get_profiles(selected_profiles))
         self.run_worker(self.run_search(with_feedback=True), exclusive=True)
@@ -152,6 +147,13 @@ class SelectScreen(Screen):
     def action_submit(self) -> None:
         selected_profiles = self.query_one("#profiles", SelectionList).selected
         self.app.all_selected_profiles.extend(self.get_profiles(selected_profiles))
+        visited = set()
+        new_selected_profiles = []
+        for profile in self.app.all_selected_profiles:
+            if profile["profile_id"] not in visited:
+                new_selected_profiles.append(profile)
+                visited.add(profile["profile_id"])
+        self.app.all_selected_profiles = new_selected_profiles
         entry = {
             "company_description": self.app.company_description,
             "target_customer": self.app.target_customer,
@@ -161,11 +163,12 @@ class SelectScreen(Screen):
             f.write(json.dumps(entry))
             f.write("\n")
 
+        self.app.all_selected_profiles = []
+        self.clear_content()
         self.app.push_screen("start")
 
     def action_view_profile(self) -> None:
         selected_profile = self.query_one("#profiles", SelectionList).highlighted
-        self.log("selected_profile", selected_profile)
         self.app.push_screen(ProfileScreen(selected_profile))
 
     def action_back(self) -> None:
@@ -186,8 +189,8 @@ class SelectScreen(Screen):
         Runs a search using the search agent and updates the pofiles list in UI. If with_feedback is True,
         it will enter feedback and update the profiles list.
         """
+        viewer = self.query_one(MarkdownViewer)
         ui_log = self.query_one(Markdown)
-        self.log("run search")
         sl = self.query_one("#profiles", SelectionList)
         sl.clear_options()
         scroll = self.query_one("#profiles_scroll", VerticalScroll)
@@ -204,35 +207,23 @@ class SelectScreen(Screen):
                 "unselected_profiles": self.get_profiles(unselected_profiles),
                 "user_feedback": self.query_one("#feedback", TextArea).text,
             }
-            # feedback_response_stream = searcher.enter_feedback(
-            #     selected_profiles=self.get_profiles(selected_profiles),
-            #     unselected_profiles=self.get_profiles(unselected_profiles),
-            #     user_feedback=self.query_one("#feedback", TextArea).text,
-            # )
-        self.log("bouuta start streamin")
         stream = streaming_searcher(
             company_description=self.app.company_description,
             target_customer=self.app.target_customer,
             feedback_dict=feedback_dict,
         )
-        self.log("stream", stream)
         async for message in stream:
-            self.log("message type", type(message))
             if isinstance(message, StatusMessage):
-                self.log("status message", message.message)
                 ui_log.append(message.message)
             elif isinstance(message, dspy.Prediction):
-                self.log("setting profiles")
                 self.app.profiles = message.profiles
-                self.log("final feedback", message.feedback)
             elif isinstance(message, ModelResponseStream):
                 if message.choices[0].delta.content is not None:
                     ui_log.append(message.choices[0].delta.content)
             elif isinstance(message, StreamResponse):
-                self.log("chunk", message.chunk)
                 ui_log.append(message.chunk)
+            viewer.scroll_end(force=True)
 
-        self.log("MADE IT HERE")
         for i, profile in enumerate(self.app.profiles):
             summary = f"{profile['name']} - {profile['experience_data']['title']} | {profile['experience_data']['company_name']}"
             option = Selection(summary, i)
@@ -241,6 +232,12 @@ class SelectScreen(Screen):
 
     def get_profiles(self, indices: list[int]) -> list[dict]:
         return [self.app.profiles[i] for i in indices]
+
+    def clear_content(self) -> None:
+        self.query_one("#profiles", SelectionList).clear_options()
+        self.query_one("#profiles_scroll", VerticalScroll).loading = False
+        self.query_one("#feedback", TextArea).text = ""
+        self.query_one(Markdown).update("")
 
 
 class ProfileScreen(Screen):

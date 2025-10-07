@@ -1,0 +1,28 @@
+{
+  "name": "Thiru Subramaniam",
+  "profile_id": -1986253855,
+  "first_name": "Thiru",
+  "last_name": "Subramaniam",
+  "profile_pic": "https://s3.amazonaws.com/media.mixrank.com/profilepic/f40a796a66ef132664ad24bc22e6bb53",
+  "url": "https://www.linkedin.com/in/erthiru",
+  "connection_count": 14943,
+  "country_iso": "US",
+  "country_name": "United States",
+  "follower_count": 14904,
+  "headline": "AI & Data | GTM | Customer Success  | All Views My Own",
+  "locality": "San Francisco Bay Area",
+  "experience_data": {
+    "title": "Global Head of Customer Experience & Field CTO",
+    "company_name": "Privacera",
+    "company_company_headline": "GenAI and data security governance without bottlenecks. Automated privacy, protection, and compliance.",
+    "company_hero_image": "https://s3.amazonaws.com/media.mixrank.com/cover_img/a1d598fabdaa65367b99e3219ef239bb",
+    "company_description": "Privacera's enables data democratization without compromising on compliance with data access control, data discovery, and encryption. Privacera ensures compliance with regulations such as GDPR, CCPA,  LGPD and HIPAA while maximizing the usability for data science and analytics teams. \n\nFounded in 2016 by the creators of Apache Ranger\u2122 and Apache Atlas\u2122, Privacera is often described as \"Apache Ranger in the Cloud\". Privacera's centralized data access governance platform extends Apache Ranger's capabilities beyond traditional Big Data environments to cloud-native services and analytics platforms such as AWS, Azure, GCP and Databricks. \n\nFor more information, visit our website at www.privacera.com",
+    "company_employee_count": 110,
+    "company_linkedin_url": "https://www.linkedin.com/company/privacera",
+    "company_locality": "Newark, California",
+    "company_logo": "https://s3.amazonaws.com/media.mixrank.com/hero-img/dbb999aa47242dbd434fd6f9fd94f382",
+    "company_size": 50,
+    "company_type": "Privately Held",
+    "company_website": "http://www.privacera.com"
+  }
+}

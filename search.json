@@ -1,0 +1,23 @@
+{
+  "include_job_titles": [
+    "Customer Success Manager",
+    "VP of Customer Success",
+    "Chief Customer Officer",
+    "Head of Customer Experience",
+    "Director of Customer Success"
+  ],
+  "company_types": ["Privately Held"],
+  "company_include_keywords": [
+    "B2B",
+    "SaaS",
+    "Product-Led Growth",
+    "Customer Success"
+  ],
+  "include_industries": [
+    "Software",
+    "Information Technology",
+    "Cloud Computing",
+    "Enterprise Software"
+  ],
+  "exclude_industries": ["Enterprise", "Government"]
+}
